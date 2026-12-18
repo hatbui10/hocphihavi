@@ -201,9 +201,11 @@
             .upload-card .card-title { display: none; }
             .upload-actions { margin: 0 !important; }
             #uploadActions { display: grid !important; width: 100%; grid-template-columns: repeat(3,minmax(0,1fr)); align-items: center; gap: 8px; }
-            #uploadActions > button { display: inline-flex; align-items: center; justify-content: center; min-width: 0; width: 100%; min-height: 42px; padding: 8px 6px; font-size: 12px; line-height: 1.15; white-space: nowrap; border-radius: 999px; color: #f7f3ff !important; border: 1px solid rgba(183,167,255,.56) !important; background: linear-gradient(135deg,rgba(72,54,115,.95),rgba(37,42,77,.98)) !important; box-shadow: 0 3px 10px rgba(7,8,25,.24); }
-            #uploadActions > button:first-child { border-color: rgba(255,213,74,.78) !important; background: linear-gradient(135deg,#f5c84b,#d99a22) !important; color: #302000 !important; }
-            #uploadActions > button:hover { filter: brightness(1.08); transform: translateY(-1px); }
+            #uploadActions > button, #uploadActions > label { display: inline-flex; align-items: center; justify-content: center; min-width: 0; width: 100%; min-height: 42px; padding: 8px 6px; font-size: 12px; line-height: 1.15; white-space: nowrap; border-radius: 999px; color: #f7f3ff !important; border: 1px solid rgba(183,167,255,.56) !important; background: linear-gradient(135deg,rgba(72,54,115,.95),rgba(37,42,77,.98)) !important; box-shadow: 0 3px 10px rgba(7,8,25,.24); position: relative; overflow: hidden; cursor: pointer; }
+            #uploadActions > :first-child { border-color: rgba(255,213,74,.78) !important; background: linear-gradient(135deg,#f5c84b,#d99a22) !important; color: #302000 !important; }
+            #uploadActions > button:hover, #uploadActions > label:hover { filter: brightness(1.08); transform: translateY(-1px); }
+            #uploadActions > label#chooseExcelBtn { width: 100%; }
+            .native-file-input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; border: 0; }
             .upload-card .file-status { max-width: 100%; margin: 4px auto 0; font-size: 11px; line-height: 1.25; }
             .upload-card .file-status:empty { display: none; }
             .upload-card { border-color: var(--yellow); background: linear-gradient(135deg, rgba(30,41,59,0.6) 0%, rgba(15,23,42,0.4) 100%); border-radius: 12px; padding: 16px 18px; box-shadow: 0 4px 16px rgba(0,0,0,0.2); }
@@ -2599,7 +2601,7 @@
                 <!-- Ẩn 2 nút sao lưu theo yêu cầu. Muốn hiện lại: xoá chữ "hidden" ở 2 thẻ button dưới đây. -->
             </div>
 
-            <h1 class="app-title">Học phí Hà Vy</h1>
+            <h1 class="app-title">Học phí Hà Vi</h1>
 
             <div id="syncLine" class="sync-line busy" aria-live="polite" hidden>
                 <span class="sync-dot"></span>
@@ -2622,13 +2624,12 @@
             </div>
 
             <div id="uploadActions" class="upload-actions">
-                <button type="button" id="chooseExcelBtn" class="btn btn-primary">📂 Tải Excel</button>
+                <label id="chooseExcelBtn" class="btn btn-primary" for="excelFileInput">📂 Tải Excel<input id="excelFileInput" type="file" accept=".xlsx,.xls" class="native-file-input"></label>
                 <button type="button" id="exportBackupBtn" class="backup-btn" title="Xuất bản sao lưu dạng TXT">💾 Xuất TXT</button>
                 <button type="button" id="importBackupBtn" class="backup-btn warn" title="Khôi phục từ file sao lưu TXT hoặc JSON">📥 Khôi phục</button>
                 <button type="button" id="clearAttendanceBtn" class="btn btn-danger" hidden>Xóa điểm danh cũ</button>
             </div>
             <input id="importBackupInput" type="file" accept=".txt,.json,text/plain,application/json" hidden>
-            <input id="excelFileInput" type="file" accept=".xlsx,.xls" hidden>
             <div id="fileStatus" class="file-status"></div>
         </section>
 
@@ -3164,14 +3165,23 @@
                 });
                 this.dom.uploadPanelToggleBtn.addEventListener("click", () => this.toggleUploadPanel());
                 this.dom.uploadPassword.addEventListener("input", () => this.updateUploadLock());
-                this.dom.chooseExcelBtn.addEventListener("click", () => {
-                  this.dom.excelFileInput.click();
-                });
                 this.dom.clearAttendanceBtn.addEventListener("click", () => {
                   if (!this.requireAssistantAndUnlock()) return;
                   this.manualResetAttendance();
                 });
-                this.dom.excelFileInput.addEventListener("change", event => this.importExcel(event.target.files[0]));
+                this.dom.excelFileInput.addEventListener("change", event => {
+                  const file = event.target.files && event.target.files[0];
+                  if (!file) return;
+                  this.dom.fileStatus.style.color = "var(--yellow)";
+                  this.dom.fileStatus.textContent = `Đã chọn ${file.name}; đang bắt đầu đọc file…`;
+                  this.importExcel(file).catch(error => {
+                    console.error("Lỗi bắt đầu nạp Excel:", error);
+                    this.importInProgress = false;
+                    this.dom.fileStatus.style.color = "var(--danger)";
+                    this.dom.fileStatus.textContent = `❌ Không thể nạp file: ${error.message || error}`;
+                    this.setProgress(0, false);
+                  });
+                });
                 this.dom.searchBtn.addEventListener("click", () => this.runSearch({ scroll: true, silent: false }));
                 this.dom.searchInput.addEventListener("keydown", event => {
                   if (event.key === "Enter") this.runSearch({ scroll: true, silent: false });
@@ -7960,13 +7970,15 @@
                   const missing = (cls.students || []).filter(st => (st.tuitionPaid === "" || st.tuitionPaid == null) && !st.tuitionExclude);
                   if (!missing.length) return;
                   html += `<div style="margin:12px 0;border:1px solid #555;border-radius:12px;overflow:hidden"><h3 style="padding:12px 14px;background:linear-gradient(135deg,#ffe98a 0%,#ffd54a 55%,#f3b82e 100%);border-bottom:1px solid #ffec9b;color:#382400;font-size:1.05rem;box-shadow:0 3px 12px rgba(255,213,74,.22)">${esc(cls.name || classKey)}</h3><div style="padding:0 10px">`;
-                  missing.forEach(st => { const amount = String(st.tuitionAmount ?? ""); total += Number(amount.replace(/[^0-9.-]/g, "")) || 0;
+                  missing.forEach(st => { const amount = String(st.tuitionAmount ?? ""); total += Number(amount.replace(/[^0-9.-]/g, "")) || 0; const amountDisplay = amount && !/\bk\b/i.test(amount) && /\d/.test(amount) ? `${amount}k` : (amount || "Chưa rõ số tiền");
                     const phone = String(st.phone || "").replace(/\D/g, "");
                     const maskedPhone = this.maskedDisplayPhone(st.phone);
-                    html += `<div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;align-items:center;padding:12px 10px;margin:10px 0 14px;border:1px solid rgba(116,226,255,.32);border-radius:14px;background:linear-gradient(145deg,#172d3d 0%,#211b3c 100%);box-shadow:0 7px 18px rgba(3,8,24,.32);overflow:hidden;${st.tuitionRedText ? "opacity:.48" : ""}"><div style="min-width:0"><b style="display:block;overflow-wrap:anywhere">${esc(st.name)}</b><span style="display:block;color:var(--muted);font-size:.9em;margin-top:3px">☎ ${esc(maskedPhone)}</span></div><div style="grid-column:1 / -1;display:flex;align-items:center;justify-content:space-between;gap:10px"><span style="display:inline-flex;align-items:center;min-height:38px;padding:6px 12px;border-radius:10px;background:linear-gradient(135deg,rgba(255,213,74,.22),rgba(255,145,0,.14));border:1px solid rgba(255,213,74,.58);color:#ffe58a;font-size:1.2rem;font-weight:800;letter-spacing:.3px;box-shadow:0 3px 10px rgba(255,190,40,.12)">${esc(amount || "Chưa rõ số tiền")}</span>${phone ? `<button type="button" class="btn btn-warning tuition-call-link" data-action="tuition-call" data-phone="${esc(phone)}" data-name="${esc(st.name)}" title="Gọi theo số điện thoại học sinh">📞 Gọi</button>` : `<button type="button" class="btn btn-warning" disabled title="Học sinh chưa có số điện thoại">📞 Gọi</button>`}</div><select class="input tuition-status-select" data-tuition-status data-class-key="${esc(classKey)}" data-uid="${esc(st.uid || st.uniqueKey || "")}" aria-label="Trạng thái học phí của ${esc(st.name)}"><option value="" ${!st.tuitionStatus ? "selected" : ""}>— Chọn trạng thái —</option><option value="ko-nghe-may" ${st.tuitionStatus === "ko-nghe-may" ? "selected" : ""}>Không nghe máy</option><option value="dong-roi" ${st.tuitionStatus === "dong-roi" ? "selected" : ""}>Đóng rồi</option><option value="da-nop" ${st.tuitionStatus === "da-nop" ? "selected" : ""}>Đã nộp</option><option value="xin-cham" ${st.tuitionStatus === "xin-cham" ? "selected" : ""}>Xin chậm</option><option value="dong-y-dong" ${st.tuitionStatus === "dong-y-dong" ? "selected" : ""}>Đồng ý đóng</option><option value="phan-nan-chat-luong" ${st.tuitionStatus === "phan-nan-chat-luong" ? "selected" : ""}>Phàn nàn chất lượng</option><option value="no-sang-thang-sau" ${st.tuitionStatus === "no-sang-thang-sau" ? "selected" : ""}>Nợ sang tháng sau</option></select></div>`;
+                    html += `<div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;align-items:center;padding:12px 10px;margin:10px 0 14px;border:1px solid rgba(116,226,255,.32);border-radius:14px;background:linear-gradient(145deg,#172d3d 0%,#211b3c 100%);box-shadow:0 7px 18px rgba(3,8,24,.32);overflow:hidden;${st.tuitionRedText ? "opacity:.48" : ""}"><div style="min-width:0"><b style="display:block;overflow-wrap:anywhere">${esc(st.name)}</b><span style="display:block;color:var(--muted);font-size:.9em;margin-top:3px">☎ ${esc(maskedPhone)}</span></div><div style="grid-column:1 / -1;display:flex;align-items:center;justify-content:space-between;gap:10px"><span style="display:inline-flex;align-items:center;min-height:38px;padding:6px 12px;border-radius:10px;background:linear-gradient(135deg,rgba(255,213,74,.22),rgba(255,145,0,.14));border:1px solid rgba(255,213,74,.58);color:#ffe58a;font-size:1.2rem;font-weight:800;letter-spacing:.3px;box-shadow:0 3px 10px rgba(255,190,40,.12)">${esc(amountDisplay)}</span>${phone ? `<button type="button" class="btn btn-warning tuition-call-link" data-action="tuition-call" data-phone="${esc(phone)}" data-name="${esc(st.name)}" title="Gọi theo số điện thoại học sinh">📞 Gọi</button>` : `<button type="button" class="btn btn-warning" disabled title="Học sinh chưa có số điện thoại">📞 Gọi</button>`}</div><select class="input tuition-status-select" data-tuition-status data-class-key="${esc(classKey)}" data-uid="${esc(st.uid || st.uniqueKey || "")}" aria-label="Trạng thái học phí của ${esc(st.name)}"><option value="" ${!st.tuitionStatus ? "selected" : ""}>— Chọn trạng thái —</option><option value="ko-nghe-may" ${st.tuitionStatus === "ko-nghe-may" ? "selected" : ""}>Không nghe máy</option><option value="dong-roi" ${st.tuitionStatus === "dong-roi" ? "selected" : ""}>Đóng rồi</option><option value="da-nop" ${st.tuitionStatus === "da-nop" ? "selected" : ""}>Đã nộp</option><option value="xin-cham" ${st.tuitionStatus === "xin-cham" ? "selected" : ""}>Xin chậm</option><option value="dong-y-dong" ${st.tuitionStatus === "dong-y-dong" ? "selected" : ""}>Đồng ý đóng</option><option value="phan-nan-chat-luong" ${st.tuitionStatus === "phan-nan-chat-luong" ? "selected" : ""}>Phàn nàn chất lượng</option><option value="no-sang-thang-sau" ${st.tuitionStatus === "no-sang-thang-sau" ? "selected" : ""}>Nợ sang tháng sau</option><option value="a-tuan-bao-khong-giuc-phu-huynh" ${st.tuitionStatus === "a-tuan-bao-khong-giuc-phu-huynh" ? "selected" : ""}>A Tuấn bảo không giục phụ huynh</option></select></div>`;
                   }); html += `</div></div>`;
                 });
-                root.innerHTML = html || '<p>Không có học sinh nào đang trống cột H.</p>';
+                root.innerHTML = html
+                  ? `<div style="margin:12px 0 18px;padding:16px 14px;border:2px solid #ffe17a;border-radius:16px;background:linear-gradient(135deg,#49320f 0%,#332447 55%,#152d43 100%);color:#fff2b0;text-align:center;box-shadow:0 0 18px rgba(255,213,74,.36),inset 0 0 18px rgba(255,213,74,.12)"><span style="display:block;font-size:.95rem;font-weight:800;letter-spacing:1.3px;text-transform:uppercase;text-shadow:0 0 10px rgba(255,226,120,.45)">✨ Tổng tiền còn thiếu ✨</span><strong style="display:block;margin-top:6px;font-size:clamp(1.6rem,7vw,2.25rem);line-height:1.2;color:#fff8d6;text-shadow:0 0 12px rgba(255,217,97,.72);overflow-wrap:anywhere">${(total * 1000).toLocaleString("en-US")} đ</strong></div>${html}`
+                  : '<p>Không có học sinh nào đang trống cột H.</p>';
               },
 
               callPhone(phone, name = "") {
@@ -8663,6 +8675,8 @@
                 }
                 this.dom.excelFileInput.value = "";
                 if (typeof window.XLSX === "undefined") {
+                  this.dom.fileStatus.style.color = "var(--danger)";
+                  this.dom.fileStatus.textContent = "❌ Không tải được thư viện đọc Excel (XLSX). Hãy mở trang có Internet rồi tải lại.";
                   this.showToast("Không tải được thư viện XLSX. Hãy kiểm tra kết nối mạng.", true);
                   return;
                 }
@@ -10149,8 +10163,8 @@
             
             const firebaseApp = initializeApp(firebaseConfig);
             try { getAnalytics(firebaseApp); } catch (error) { console.warn("Firebase Analytics không khả dụng:", error); }
-            // Console đang chọn database có ID "hung9x"; phải kết nối đúng database này thay vì mặc định (default).
-            const firestore = getFirestore(firebaseApp, "hung9x");
+            // Giữ đúng database mặc định như file gốc để không chuyển sang database hung9x đang trống.
+            const firestore = getFirestore(firebaseApp);
             const databaseRef = doc(firestore, "system", "database");
             const scheduleRef = doc(firestore, "data", "lichHoc");
             
@@ -10239,7 +10253,6 @@
             window.AttendanceApp.attachFirebase(firebaseApi);
         </script>
 
-    <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
-</body>
+    </body>
 
 </html>
