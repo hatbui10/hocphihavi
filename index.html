@@ -2685,7 +2685,10 @@
             </div>
 
             <div id="scheduleContainer" class="schedule-grid" hidden></div>
-            <section id="tuitionPanel" class="card" style="margin-top:12px"><h2 class="card-title">💰 Học phí còn thiếu</h2><div id="tuitionContent"></div></section>
+            <section id="tuitionPanel" class="card" style="margin-top:12px">
+                <h2 class="card-title">💰 Học phí còn thiếu</h2>
+                <div id="tuitionContent"></div>
+            </section>
         </section>
 
         <!-- Giữ vùng dữ liệu lớp trong DOM để dùng chung logic, nhưng ẩn hoàn toàn khỏi giao diện. -->
@@ -4301,7 +4304,7 @@
                 if (!text) return "";
                 const stripped = this._stripTeacherFromClassName ? this._stripTeacherFromClassName(text) : "";
                 if (!stripped || stripped === text) return "";
-
+            
                 // Chuẩn hoá cả tên GV đầy đủ và cách ghi tắt trong Excel (vd "Thu Hà"
                 // và "Lê Thu Hà") về cùng một khoá để không hiện trùng một lớp.
                 const words = text.split(/[^\p{L}\p{N}]+/u).filter(Boolean).map(w => this.fold(w));
@@ -4322,7 +4325,7 @@
                   }
                 });
                 if (best) return best.key;
-
+            
                 // Fallback cho GV không nằm trong danh sách cấu hình.
                 const removed = new Set(stripped.split(/[^\p{L}\p{N}]+/u).filter(Boolean).map(w => this.fold(w)));
                 const teacherWords = words.filter(w => !removed.has(w));
@@ -4425,7 +4428,7 @@
                 // Loại trùng tên lớp (cùng 1 lớp nhưng khác chỗ): giữ lại lớp có giáo viên đi kèm,
                 // xoá lớp không có giáo viên đi kèm.
                 this.scheduleClassOptions = this.dedupeScheduleClassOptions(displayOptions);
-
+            
                 // Xếp lớp từ cấp nhỏ đến lớn; với lớp ghép L2+3 dùng L2 làm mốc,
                 // tên không có cấp Lx/MG được đưa xuống cuối danh sách.
                 const sortInfo = name => {
@@ -5497,7 +5500,7 @@
                 }
                 return false;
               },
-
+            
               // Lớp mới có lịch học trong Excel vẫn được giữ/hiển thị dù ô GV chưa rõ.
               classHasSchedule(name) {
                 try {
@@ -7599,7 +7602,7 @@
                   this.callPhone(control.dataset.phone, control.dataset.name);
                   return;
                 }
-
+            
                 if (action === "call-teacher") {
                   this.callPhone(control.dataset.phone, control.dataset.name);
                   return;
@@ -7973,14 +7976,14 @@
                   missing.forEach(st => { const amount = String(st.tuitionAmount ?? ""); total += Number(amount.replace(/[^0-9.-]/g, "")) || 0; const amountDisplay = amount && !/\bk\b/i.test(amount) && /\d/.test(amount) ? `${amount}k` : (amount || "Chưa rõ số tiền");
                     const phone = String(st.phone || "").replace(/\D/g, "");
                     const maskedPhone = this.maskedDisplayPhone(st.phone);
-                    html += `<div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;align-items:center;padding:12px 10px;margin:10px 0 14px;border:1px solid rgba(116,226,255,.32);border-radius:14px;background:linear-gradient(145deg,#172d3d 0%,#211b3c 100%);box-shadow:0 7px 18px rgba(3,8,24,.32);overflow:hidden;${st.tuitionRedText ? "opacity:.48" : ""}"><div style="min-width:0"><b style="display:block;overflow-wrap:anywhere">${esc(st.name)}</b><span style="display:block;color:var(--muted);font-size:.9em;margin-top:3px">☎ ${esc(maskedPhone)}</span></div><div style="grid-column:1 / -1;display:flex;align-items:center;justify-content:space-between;gap:10px"><span style="display:inline-flex;align-items:center;min-height:38px;padding:6px 12px;border-radius:10px;background:linear-gradient(135deg,rgba(255,213,74,.22),rgba(255,145,0,.14));border:1px solid rgba(255,213,74,.58);color:#ffe58a;font-size:1.2rem;font-weight:800;letter-spacing:.3px;box-shadow:0 3px 10px rgba(255,190,40,.12)">${esc(amountDisplay)}</span>${phone ? `<button type="button" class="btn btn-warning tuition-call-link" data-action="tuition-call" data-phone="${esc(phone)}" data-name="${esc(st.name)}" title="Gọi theo số điện thoại học sinh">📞 Gọi</button>` : `<button type="button" class="btn btn-warning" disabled title="Học sinh chưa có số điện thoại">📞 Gọi</button>`}</div><select class="input tuition-status-select" data-tuition-status data-class-key="${esc(classKey)}" data-uid="${esc(st.uid || st.uniqueKey || "")}" aria-label="Trạng thái học phí của ${esc(st.name)}"><option value="" ${!st.tuitionStatus ? "selected" : ""}>— Chọn trạng thái —</option><option value="ko-nghe-may" ${st.tuitionStatus === "ko-nghe-may" ? "selected" : ""}>Không nghe máy</option><option value="dong-roi" ${st.tuitionStatus === "dong-roi" ? "selected" : ""}>Đóng rồi</option><option value="da-nop" ${st.tuitionStatus === "da-nop" ? "selected" : ""}>Đã nộp</option><option value="xin-cham" ${st.tuitionStatus === "xin-cham" ? "selected" : ""}>Xin chậm</option><option value="dong-y-dong" ${st.tuitionStatus === "dong-y-dong" ? "selected" : ""}>Đồng ý đóng</option><option value="phan-nan-chat-luong" ${st.tuitionStatus === "phan-nan-chat-luong" ? "selected" : ""}>Phàn nàn chất lượng</option><option value="no-sang-thang-sau" ${st.tuitionStatus === "no-sang-thang-sau" ? "selected" : ""}>Nợ sang tháng sau</option><option value="a-tuan-bao-khong-giuc-phu-huynh" ${st.tuitionStatus === "a-tuan-bao-khong-giuc-phu-huynh" ? "selected" : ""}>A Tuấn bảo không giục phụ huynh</option></select></div>`;
+                    html += `<div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;align-items:center;padding:12px 10px;margin:10px 0 14px;border:1px solid rgba(116,226,255,.32);border-radius:14px;background:linear-gradient(145deg,#172d3d 0%,#211b3c 100%);box-shadow:0 7px 18px rgba(3,8,24,.32);overflow:hidden;${st.tuitionRedText ? "opacity:.48" : ""}"><div style="min-width:0"><b style="display:block;overflow-wrap:anywhere">${esc(st.name)}</b><span style="display:block;color:var(--muted);font-size:.9em;margin-top:3px">☎ ${esc(maskedPhone)}</span></div><div style="grid-column:1 / -1;display:flex;align-items:center;justify-content:space-between;gap:10px"><span style="display:inline-flex;align-items:center;min-height:38px;padding:6px 12px;border-radius:10px;background:linear-gradient(135deg,rgba(255,213,74,.22),rgba(255,145,0,.14));border:1px solid rgba(255,213,74,.58);color:#ffe58a;font-size:1.2rem;font-weight:800;letter-spacing:.3px;box-shadow:0 3px 10px rgba(255,190,40,.12)">${esc(amountDisplay)}</span>${phone ? `<button type="button" class="btn btn-warning tuition-call-link" data-action="tuition-call" data-phone="${esc(phone)}" data-name="${esc(st.name)}" title="Gọi theo số điện thoại học sinh">📞 Gọi</button>` : `<button type="button" class="btn btn-warning" disabled title="Học sinh chưa có số điện thoại">📞 Gọi</button>`}</div><select class="input tuition-status-select" data-tuition-status data-class-key="${esc(classKey)}" data-uid="${esc(st.uid || st.uniqueKey || "")}" aria-label="Trạng thái học phí của ${esc(st.name)}"><option value="" ${!st.tuitionStatus ? "selected" : ""}>— Chọn trạng thái —</option><option value="ko-nghe-may" ${st.tuitionStatus === "ko-nghe-may" ? "selected" : ""}>Không nghe máy</option><option value="dong-roi" ${st.tuitionStatus === "dong-roi" ? "selected" : ""}>Đóng rồi</option><option value="da-nop" ${st.tuitionStatus === "da-nop" ? "selected" : ""}>Đã nộp</option><option value="xin-cham" ${st.tuitionStatus === "xin-cham" ? "selected" : ""}>Xin chậm</option><option value="dong-y-dong" ${st.tuitionStatus === "dong-y-dong" ? "selected" : ""}>Đã gọi và phụ huynh bảo đồng ý</option><option value="phan-nan-chat-luong" ${st.tuitionStatus === "phan-nan-chat-luong" ? "selected" : ""}>Phàn nàn chất lượng</option><option value="no-sang-thang-sau" ${st.tuitionStatus === "no-sang-thang-sau" ? "selected" : ""}>Nợ sang tháng sau</option><option value="a-tuan-bao-khong-giuc-phu-huynh" ${st.tuitionStatus === "a-tuan-bao-khong-giuc-phu-huynh" ? "selected" : ""}>A Tuấn bảo không giục phụ huynh</option></select></div>`;
                   }); html += `</div></div>`;
                 });
                 root.innerHTML = html
                   ? `<div style="margin:12px 0 18px;padding:16px 14px;border:2px solid #ffe17a;border-radius:16px;background:linear-gradient(135deg,#49320f 0%,#332447 55%,#152d43 100%);color:#fff2b0;text-align:center;box-shadow:0 0 18px rgba(255,213,74,.36),inset 0 0 18px rgba(255,213,74,.12)"><span style="display:block;font-size:.95rem;font-weight:800;letter-spacing:1.3px;text-transform:uppercase;text-shadow:0 0 10px rgba(255,226,120,.45)">✨ Tổng tiền còn thiếu ✨</span><strong style="display:block;margin-top:6px;font-size:clamp(1.6rem,7vw,2.25rem);line-height:1.2;color:#fff8d6;text-shadow:0 0 12px rgba(255,217,97,.72);overflow-wrap:anywhere">${(total * 1000).toLocaleString("en-US")} đ</strong></div>${html}`
                   : '<p>Không có học sinh nào đang trống cột H.</p>';
               },
-
+            
               callPhone(phone, name = "") {
                 const digits = this.normalizePhone(phone);
                 if (!digits) {
@@ -8841,7 +8844,7 @@
                               );
                             });
                           }
-
+            
                           // Giữ lại trạng thái điểm danh của HS đã có (theo tên + SĐT) khi nạp lại Excel.
                           const keepAttendance = {};
                           Object.entries(app.db || {}).forEach(([cn, cd]) => {
@@ -9085,7 +9088,7 @@
                               } else {
                                 detectedTeacherName = "";
                               }
-
+            
                               // Một số sheet ghi giáo viên ở cuối ô lịch (vd "...; GV Bảo")
                               // thay vì ghép vào tiêu đề lớp. Nhận diện và nối với danh sách GV,
                               // để lớp như SPACE L5 không bị bộ lọc hiểu nhầm là lớp thiếu GV.
