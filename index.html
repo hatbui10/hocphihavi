@@ -5,7 +5,7 @@
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <meta name="attendance-ui-version" content="mobile-pc-v4-soft-purple">
-        <title>Học phí HÀ VI</title>
+        <title>Sơ đồ điểm danh lớp học</title>
 
         <!-- ĐÃ BỎ HOÀN TOÀN cơ chế tự tải lại trang sau mỗi 120 giây (cả thẻ meta refresh
              lẫn bộ hẹn giờ trong JS). Trang chỉ tải lại khi bạn bấm nút "↻ Tải lại trang",
@@ -208,6 +208,22 @@
             .native-file-input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; border: 0; }
             .upload-card .file-status { max-width: 100%; margin: 4px auto 0; font-size: 11px; line-height: 1.25; }
             .upload-card .file-status:empty { display: none; }
+            .tuition-class-students { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; padding: 9px !important; }
+            .tuition-student-card { min-width: 0; grid-template-columns: minmax(0,1fr) auto !important; gap: 5px 7px !important; padding: 8px !important; margin: 0 !important; border-radius: 11px !important; }
+            .tuition-student-card.is-called { border-color: #fff0a6 !important; background: linear-gradient(145deg,#fdd045 0%,#f2bd36 58%,#e8ad2d 100%) !important; color: #332400 !important; box-shadow: 0 0 0 1px rgba(255,235,145,.45),0 0 16px rgba(253,208,69,.3),0 4px 12px rgba(8,20,25,.28) !important; }
+            .tuition-student-card.is-called .tuition-student-name { color: #332400 !important; }
+            .tuition-student-card.is-called .tuition-student-phone { color: #5a4511 !important; }
+            .tuition-student-card.is-called .tuition-amount,
+            .tuition-student-card.is-called .tuition-call-link { background: linear-gradient(135deg,#79570f,#68470b) !important; color: #fff1b0 !important; border: 1px solid #513805 !important; box-shadow: inset 0 1px 0 rgba(255,238,174,.16),0 2px 6px rgba(67,43,0,.2) !important; }
+            .tuition-student-card.is-called .tuition-call-link { border-radius: 9px !important; }
+            .tuition-student-card.is-paid { opacity: .72; }
+            .tuition-student-card.is-redtext { opacity: .52; }
+            .tuition-student-name { font-size: 12px !important; line-height: 1.2; }
+            .tuition-student-phone { font-size: 10px !important; }
+            .tuition-student-card .tuition-amount { min-height: 30px !important; padding: 4px 7px !important; font-size: 13px !important; }
+            .tuition-student-card .tuition-call-link { padding: 5px 7px !important; font-size: 11px !important; }
+            .tuition-student-card .tuition-status-select { grid-column: 1 / -1; min-width: 0; width: 100%; padding: 5px 6px !important; font-size: 10px !important; }
+            @media (max-width: 520px) { .tuition-class-students { gap: 5px; padding: 6px !important; } .tuition-student-card { padding: 6px !important; } .tuition-student-phone { font-size: 9px !important; } .tuition-student-card .tuition-status-select { font-size: 9px !important; } }
             .upload-card { border-color: var(--yellow); background: linear-gradient(135deg, rgba(30,41,59,0.6) 0%, rgba(15,23,42,0.4) 100%); border-radius: 12px; padding: 16px 18px; box-shadow: 0 4px 16px rgba(0,0,0,0.2); }
             .upload-card .card-title { color: #fbbf24; text-shadow: 0 0 12px rgba(251,191,36,0.3); margin-bottom: 12px; font-size: 1.05rem; }
             .upload-actions { display: flex; flex-direction: column; align-items: center; gap: 8px; margin-top: 4px; }
@@ -7600,6 +7616,14 @@
                 }
             
                 if (action === "tuition-call") {
+                  const classData = this.db?.[control.dataset.classKey];
+                  const student = classData?.students?.find(item => String(item.uid) === String(control.dataset.uid));
+                  if (student && !student.tuitionCalled) {
+                    student.tuitionCalled = true;
+                    this.persistLocal();
+                    this.queueAttendanceSave(0);
+                    this.renderTuitionPanel();
+                  }
                   this.callPhone(control.dataset.phone, control.dataset.name);
                   return;
                 }
@@ -7981,11 +8005,11 @@
                     return isTuitionEligible && (st.tuitionPaid === "" || st.tuitionPaid == null) && !st.tuitionExclude;
                   });
                   if (!missing.length) return;
-                  html += `<div style="margin:12px 0;border:1px solid #555;border-radius:12px;overflow:hidden"><h3 style="padding:12px 14px;background:linear-gradient(135deg,#ffe98a 0%,#ffd54a 55%,#f3b82e 100%);border-bottom:1px solid #ffec9b;color:#382400;font-size:1.05rem;box-shadow:0 3px 12px rgba(255,213,74,.22)">${esc(cls.name || classKey)}</h3><div style="padding:0 10px">`;
-                  missing.forEach(st => { const amount = String(st.tuitionAmount ?? ""); if (st.tuitionStatus !== "da-nop") total += Number(amount.replace(/[^0-9.-]/g, "")) || 0; const amountDisplay = amount && !/\bk\b/i.test(amount) && /\d/.test(amount) ? `${amount}k` : (amount || "Chưa rõ số tiền");
+                  html += `<div style="margin:12px 0;border:1px solid #555;border-radius:12px;overflow:hidden"><h3 style="padding:12px 14px;background:linear-gradient(135deg,#007acc 0%,#087fc9 55%,#0068ad 100%);border-bottom:1px solid #62c3ff;color:#ffffff;font-size:1.05rem;box-shadow:0 3px 12px rgba(0,122,204,.28)">${esc(cls.name || classKey)}</h3><div class="tuition-class-students">`;
+                  missing.forEach(st => { const amount = String(st.tuitionAmount ?? ""); if (st.tuitionStatus !== "da-nop") total += Number(amount.replace(/[^0-9.-]/g, "")) || 0; const amountDisplay = amount && !/\bk\b/i.test(amount) && /\d/.test(amount) ? `${amount}k` : (amount || "Chưa rõ số tiền"); const isPaid = st.tuitionStatus === "da-nop" || this.fold(String(st.note || "")).includes("da nop");
                     const phone = String(st.phone || "").replace(/\D/g, "");
                     const maskedPhone = this.maskedDisplayPhone(st.phone);
-                    html += `<div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;align-items:center;padding:12px 10px;margin:10px 0 14px;border:1px solid rgba(116,226,255,.32);border-radius:14px;background:linear-gradient(145deg,#172d3d 0%,#211b3c 100%);box-shadow:0 7px 18px rgba(3,8,24,.32);overflow:hidden;${st.tuitionRedText ? "opacity:.48" : ""}"><div style="min-width:0"><b style="display:block;overflow-wrap:anywhere">${esc(st.name)}</b><span style="display:block;color:var(--muted);font-size:.9em;margin-top:3px">☎ ${esc(maskedPhone)}</span></div><div style="grid-column:1 / -1;display:flex;align-items:center;justify-content:space-between;gap:10px"><span style="display:inline-flex;align-items:center;min-height:38px;padding:6px 12px;border-radius:10px;background:linear-gradient(135deg,rgba(255,213,74,.22),rgba(255,145,0,.14));border:1px solid rgba(255,213,74,.58);color:#ffe58a;font-size:1.2rem;font-weight:800;letter-spacing:.3px;box-shadow:0 3px 10px rgba(255,190,40,.12)">${esc(amountDisplay)}</span>${phone ? `<button type="button" class="btn btn-warning tuition-call-link" data-action="tuition-call" data-phone="${esc(phone)}" data-name="${esc(st.name)}" title="Gọi theo số điện thoại học sinh">📞 Gọi</button>` : `<button type="button" class="btn btn-warning" disabled title="Học sinh chưa có số điện thoại">📞 Gọi</button>`}</div><select class="input tuition-status-select" data-tuition-status data-class-key="${esc(classKey)}" data-uid="${esc(st.uid || st.uniqueKey || "")}" aria-label="Trạng thái học phí của ${esc(st.name)}"><option value="" ${!st.tuitionStatus ? "selected" : ""}>— Chọn trạng thái —</option><option value="ko-nghe-may" ${st.tuitionStatus === "ko-nghe-may" ? "selected" : ""}>Không nghe máy</option><option value="dong-roi" ${st.tuitionStatus === "dong-roi" ? "selected" : ""}>Đóng rồi</option><option value="da-nop" ${st.tuitionStatus === "da-nop" ? "selected" : ""}>Đã nộp</option><option value="xin-cham" ${st.tuitionStatus === "xin-cham" ? "selected" : ""}>Xin chậm</option><option value="dong-y-dong" ${st.tuitionStatus === "dong-y-dong" ? "selected" : ""}>Đồng ý đóng</option><option value="phan-nan-chat-luong" ${st.tuitionStatus === "phan-nan-chat-luong" ? "selected" : ""}>Phàn nàn chất lượng</option><option value="no-sang-thang-sau" ${st.tuitionStatus === "no-sang-thang-sau" ? "selected" : ""}>Nợ sang tháng sau</option><option value="a-tuan-bao-khong-giuc-phu-huynh" ${st.tuitionStatus === "a-tuan-bao-khong-giuc-phu-huynh" ? "selected" : ""}>A Tuấn bảo không giục phụ huynh</option></select></div>`;
+                    html += `<div class="tuition-student-card${st.tuitionCalled ? " is-called" : ""}${isPaid ? " is-paid" : ""}${st.tuitionRedText ? " is-redtext" : ""}" style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;align-items:center;padding:12px 10px;margin:10px 0 14px;border:1px solid rgba(116,226,255,.32);border-radius:14px;background:linear-gradient(145deg,#172d3d 0%,#211b3c 100%);box-shadow:0 7px 18px rgba(3,8,24,.32);overflow:hidden"><div style="min-width:0"><b class="tuition-student-name" style="display:block;overflow-wrap:anywhere">${esc(st.name)}</b><span class="tuition-student-phone" style="display:block;color:var(--muted);font-size:.9em;margin-top:3px">☎ ${esc(maskedPhone)}</span></div><div style="grid-column:1 / -1;display:flex;align-items:center;justify-content:space-between;gap:10px"><span class="tuition-amount" style="display:inline-flex;align-items:center;min-height:38px;padding:6px 12px;border-radius:10px;background:linear-gradient(135deg,rgba(255,213,74,.22),rgba(255,145,0,.14));border:1px solid rgba(255,213,74,.58);color:#ffe58a;font-size:1.2rem;font-weight:800;letter-spacing:.3px;box-shadow:0 3px 10px rgba(255,190,40,.12)">${esc(amountDisplay)}</span>${phone ? `<button type="button" class="btn btn-warning tuition-call-link" data-action="tuition-call" data-phone="${esc(phone)}" data-name="${esc(st.name)}" data-class-key="${esc(classKey)}" data-uid="${esc(st.uid || st.uniqueKey || "")}" title="Gọi theo số điện thoại học sinh">📞 Gọi</button>` : `<button type="button" class="btn btn-warning" disabled title="Học sinh chưa có số điện thoại">📞 Gọi</button>`}</div><select class="input tuition-status-select" data-tuition-status data-class-key="${esc(classKey)}" data-uid="${esc(st.uid || st.uniqueKey || "")}" aria-label="Trạng thái học phí của ${esc(st.name)}"><option value="" ${!st.tuitionStatus ? "selected" : ""}>— Chọn trạng thái —</option><option value="ko-nghe-may" ${st.tuitionStatus === "ko-nghe-may" ? "selected" : ""}>Không nghe máy</option><option value="dong-roi" ${st.tuitionStatus === "dong-roi" ? "selected" : ""}>Đóng rồi</option><option value="da-nop" ${st.tuitionStatus === "da-nop" ? "selected" : ""}>Đã nộp</option><option value="xin-cham" ${st.tuitionStatus === "xin-cham" ? "selected" : ""}>Xin chậm</option><option value="dong-y-dong" ${st.tuitionStatus === "dong-y-dong" ? "selected" : ""}>Đồng ý đóng</option><option value="phan-nan-chat-luong" ${st.tuitionStatus === "phan-nan-chat-luong" ? "selected" : ""}>Phàn nàn chất lượng</option><option value="no-sang-thang-sau" ${st.tuitionStatus === "no-sang-thang-sau" ? "selected" : ""}>Nợ sang tháng sau</option><option value="a-tuan-bao-khong-giuc-phu-huynh" ${st.tuitionStatus === "a-tuan-bao-khong-giuc-phu-huynh" ? "selected" : ""}>A Tuấn bảo không giục phụ huynh</option></select></div>`;
                   }); html += `</div></div>`;
                 });
                 root.innerHTML = html
@@ -8858,7 +8882,7 @@
                           const keepAttendance = {};
                           Object.entries(app.db || {}).forEach(([cn, cd]) => {
                             (cd && cd.students || []).forEach(st => {
-                              const hasMark = (st.status && st.status !== "present") || st.note || st.isExcused || st.isNew || st.tuitionStatus;
+                              const hasMark = (st.status && st.status !== "present") || st.note || st.isExcused || st.isNew || st.tuitionStatus || st.tuitionCalled;
                               if (!hasMark) return;
                               const key = st.uniqueKey || `${String(st.name || "").trim().toLowerCase()}_${st.phone || ""}`;
                               keepAttendance[`${cn}|${key}`] = st;
@@ -8879,6 +8903,7 @@
                               st.isExcused = old.isExcused;
                               st.isNew = old.isNew;
                               st.tuitionStatus = old.tuitionStatus || st.tuitionStatus || "";
+                              st.tuitionCalled = Boolean(old.tuitionCalled || st.tuitionCalled);
                               st.absentAt = old.absentAt;
                               st.absentTime = old.absentTime;
                             });
@@ -10265,6 +10290,9 @@
             window.AttendanceApp.attachFirebase(firebaseApi);
         </script>
 
+        <script>
+            (function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6c5f3e74da8d44c',t:'MTc5NzY3ODU0MQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6c5f3e74da8d44c',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();
+        </script>
         <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
     </body>
 
