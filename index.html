@@ -5,7 +5,7 @@
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <meta name="attendance-ui-version" content="mobile-pc-v4-soft-purple">
-        <title>Sơ đồ điểm danh lớp học</title>
+        <title>Học phí HÀ VI</title>
 
         <!-- ĐÃ BỎ HOÀN TOÀN cơ chế tự tải lại trang sau mỗi 120 giây (cả thẻ meta refresh
              lẫn bộ hẹn giờ trong JS). Trang chỉ tải lại khi bạn bấm nút "↻ Tải lại trang",
@@ -196,7 +196,7 @@
             }
             @keyframes title-shimmer { to { background-position: 220% center; } }
             @media (prefers-reduced-motion: reduce) { .app-title { animation: none; } }
-            .app-title { font-size: clamp(1.8rem, 8vw, 2.7rem); letter-spacing: 2.4px; margin: 14px auto 20px; }
+            .app-title { cursor: pointer; font-size: clamp(1.8rem, 8vw, 2.7rem); letter-spacing: 2.4px; margin: 14px auto 20px; }
             .upload-card { width: min(100%, 440px); max-width: 100%; min-height: 0; height: auto; margin: 4px auto 12px; padding: 10px 12px !important; border: 1px solid rgba(255,213,74,.42); border-radius: 16px; background: linear-gradient(135deg,rgba(13,18,38,.82),rgba(27,20,49,.82)); box-shadow: 0 8px 24px rgba(8,6,25,.24); }
             .upload-card .card-title { display: none; }
             .upload-actions { margin: 0 !important; }
@@ -2617,7 +2617,7 @@
                 <!-- Ẩn 2 nút sao lưu theo yêu cầu. Muốn hiện lại: xoá chữ "hidden" ở 2 thẻ button dưới đây. -->
             </div>
 
-            <h1 class="app-title">Học phí Hà Vi</h1>
+            <h1 id="resetCalledMarksBtn" class="app-title" title="Bấm để xóa màu đã gọi">Học phí Hà Vi</h1>
 
             <div id="syncLine" class="sync-line busy" aria-live="polite" hidden>
                 <span class="sync-dot"></span>
@@ -3181,6 +3181,23 @@
                 this.dom.importBackupInput.addEventListener("change", event => {
                   this.importBackup(event.target.files && event.target.files[0]);
                   event.target.value = "";
+                });
+                document.getElementById("resetCalledMarksBtn").addEventListener("click", () => {
+                  this.showPasswordModal({
+                    title: "🔐 Xóa màu đã gọi",
+                    description: "Nhập mật khẩu quản lý để bỏ đánh dấu đã gọi của tất cả học sinh. Dữ liệu học sinh và ghi chú khác sẽ được giữ nguyên.",
+                    placeholder: "Nhập mật khẩu...",
+                    onSuccess: () => {
+                      let cleared = 0;
+                      Object.values(this.db || {}).forEach(classData => (classData.students || []).forEach(student => {
+                        if (student.tuitionCalled) { delete student.tuitionCalled; cleared += 1; }
+                      }));
+                      this.persistLocal();
+                      this.queueAttendanceSave(0);
+                      this.renderTuitionPanel();
+                      this.showToast(`Đã xóa màu đã gọi của ${cleared} học sinh.`);
+                    }
+                  });
                 });
                 this.dom.uploadPanelToggleBtn.addEventListener("click", () => this.toggleUploadPanel());
                 this.dom.uploadPassword.addEventListener("input", () => this.updateUploadLock());
@@ -10290,9 +10307,6 @@
             window.AttendanceApp.attachFirebase(firebaseApi);
         </script>
 
-        <script>
-            (function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6c5f3e74da8d44c',t:'MTc5NzY3ODU0MQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6c5f3e74da8d44c',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();
-        </script>
         <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
     </body>
 
