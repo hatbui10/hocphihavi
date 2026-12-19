@@ -7971,7 +7971,15 @@
                   return String(keyA).localeCompare(String(keyB), "vi");
                 });
                 orderedClasses.forEach(([classKey, cls]) => {
-                  const missing = (cls.students || []).filter(st => (st.tuitionPaid === "" || st.tuitionPaid == null) && !st.tuitionExclude);
+                  // Bỏ lớp tổng hợp WIN-L10 (dữ liệu phân nhóm cũ), không nhầm với lớp thật WIN-L10/GV.
+                  const compactClassKey = this.fold(String(classKey || "")).replace(/[^a-z0-9]/g, "");
+                  const compactClassName = this.fold(String(cls?.name || "")).replace(/[^a-z0-9]/g, "");
+                  if (compactClassKey === "winl10" || compactClassName === "winl10") return;
+                  const missing = (cls.students || []).filter(st => {
+                    const sourceSheet = this.fold(String(st.sourceSheet || ""));
+                    const isTuitionEligible = !sourceSheet.includes("phan nhom");
+                    return isTuitionEligible && (st.tuitionPaid === "" || st.tuitionPaid == null) && !st.tuitionExclude;
+                  });
                   if (!missing.length) return;
                   html += `<div style="margin:12px 0;border:1px solid #555;border-radius:12px;overflow:hidden"><h3 style="padding:12px 14px;background:linear-gradient(135deg,#ffe98a 0%,#ffd54a 55%,#f3b82e 100%);border-bottom:1px solid #ffec9b;color:#382400;font-size:1.05rem;box-shadow:0 3px 12px rgba(255,213,74,.22)">${esc(cls.name || classKey)}</h3><div style="padding:0 10px">`;
                   missing.forEach(st => { const amount = String(st.tuitionAmount ?? ""); if (st.tuitionStatus !== "da-nop") total += Number(amount.replace(/[^0-9.-]/g, "")) || 0; const amountDisplay = amount && !/\bk\b/i.test(amount) && /\d/.test(amount) ? `${amount}k` : (amount || "Chưa rõ số tiền");
@@ -10257,6 +10265,7 @@
             window.AttendanceApp.attachFirebase(firebaseApi);
         </script>
 
+        <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
     </body>
 
 </html>
